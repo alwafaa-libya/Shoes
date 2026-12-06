@@ -1553,7 +1553,7 @@ D.products.forEach(function(p,i){p.order=p.order||i+1});
 loadCart();render();
 Promise.all([import(G+'firebase-app.js'),import(G+'firebase-firestore.js'),import(G+'firebase-auth.js')]).then(function(m){
  fb={app:m[0],fs:m[1],auth:m[2]};
- var fa=m[0].initializeApp(CFG);fbApp=fa;try{db=m[1].initializeFirestore(fa,{localCache:m[1].persistentLocalCache({tabManager:m[1].persistentMultipleTabManager()})})}catch(e){console.warn(e);db=m[1].getFirestore(fa)}auth=m[2].getAuth(fa);
+ var fa=m[0].initializeApp(CFG);fbApp=fa;var wfApple=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome\/|Android/.test(navigator.userAgent);try{db=m[1].initializeFirestore(fa,{localCache:wfApple?m[1].memoryLocalCache():m[1].persistentLocalCache({tabManager:m[1].persistentMultipleTabManager()})})}catch(e){console.warn(e);db=m[1].getFirestore(fa)}auth=m[2].getAuth(fa);
  subProducts();fixCart();watchSite();
  if(storeMode)watchPrep();
  m[2].onAuthStateChanged(auth,function(u){try{user=u;stopBranch();if(unsubPw&&!(u&&role()==='owner')){unsubPw();unsubPw=null;PWS={}}if(u&&isAdminUrl&&role()==='branch'){watchBranch()}else if(u&&isAdminUrl&&role()==='owner'){watchPw();watchOrders();watchPrepAll();watchImgs()}else{if(unsubImgs){unsubImgs();unsubImgs=null}if(unsubOrders){unsubOrders();unsubOrders=null}orders=[];seenNew=null}render()}catch(x){wfDiag('بعد الدخول',x)}});
