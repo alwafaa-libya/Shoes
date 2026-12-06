@@ -291,6 +291,11 @@ label.f input,label.f textarea{border:1.5px solid var(--line);border-radius:10px
 </style>
 </head><body>
 <div id="app" dir="rtl"></div>
+<script>
+function wfDiag(w,x){try{if(!/^#(admin|branch)/i.test(location.hash))return;var m=(x&&(x.code||x.message))||String(x);var b=document.getElementById('wfDiag');if(!b){b=document.createElement('div');b.id='wfDiag';b.dir='rtl';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#b00020;color:#fff;font:14px Tahoma,sans-serif;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-word';document.body.appendChild(b)}b.textContent='⚠️ خطأ ('+w+'): '+m+'\nصوّر هذه الرسالة وأرسلها.'}catch(e){}}
+window.addEventListener('error',function(e){wfDiag('صفحة',e.error||e.message)});
+window.addEventListener('unhandledrejection',function(e){wfDiag('اتصال',e.reason)});
+</script>
 <script type="application/json" id="data">{"shop": "شركة الوفاء المتميز لتجارة الأحذية والمصنوعات الجلدية", "shopLatin": "Alwafaa Almutamaize Libya", "phone": "00218915101605", "products": []}</script>
 <script id="appjs">
 /* الوفاء المتميز — صفحة الطلبات مع مخزون مشترك عبر Firebase */
@@ -1520,7 +1525,9 @@ document.addEventListener('submit',function(e){if(e.target.id==='pwF'){e.prevent
  if(!em){er.hidden=false;er.textContent='اكتب البريد الإلكتروني.';return}
  try{localStorage.setItem('wf_who',wv)}catch(x){}
  try{if(wv&&pw===INIT_PW)sessionStorage.setItem('wf_mc','1');else sessionStorage.removeItem('wf_mc')}catch(x){}
- fb.auth.signInWithEmailAndPassword(auth,em,pw).catch(function(x){er.hidden=false;er.textContent=/invalid|wrong|not-found|credential/.test(x.code||'')?(wv?'كلمة المرور غير صحيحة.':'البريد أو كلمة السر غير صحيحة.'):x.code==='auth/too-many-requests'?'محاولات كثيرة. انتظر قليلاً.':'تعذّر الدخول. تأكد من الإنترنت. ('+(x.code||'')+')'})});
+ var lb=e.target.querySelector('button[type=submit],button:not([type])');if(lb){lb.disabled=true;lb.dataset.t=lb.dataset.t||lb.textContent;lb.textContent='جارٍ الدخول…'}er.hidden=true;
+ var lto=setTimeout(function(){if(lb){lb.disabled=false;lb.textContent=lb.dataset.t}er.hidden=false;er.textContent='لم يصل ردّ من الخادم بعد ٢٠ ثانية. صوّر هذه الشاشة وأرسلها.'},20000);
+ fb.auth.signInWithEmailAndPassword(auth,em,pw).then(function(){clearTimeout(lto)},function(x){clearTimeout(lto);if(lb){lb.disabled=false;lb.textContent=lb.dataset.t}er.hidden=false;er.textContent=/invalid|wrong|not-found|credential/.test(x.code||'')?(wv?'كلمة المرور غير صحيحة.':'البريد أو كلمة السر غير صحيحة.'):x.code==='auth/too-many-requests'?'محاولات كثيرة. انتظر قليلاً.':'تعذّر الدخول. تأكد من الإنترنت. ('+(x.code||'')+')'})});
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&man&&e.target.id==='mQ'){e.preventDefault();if(man.pick){var n0=document.getElementById('mQty');if(n0)n0.focus();return}var q=nrm(man.q),f=q&&manSug(q)[0];if(f)manPickId(f.id);return}if(e.key==='Enter'&&man&&e.target.id==='mQty'){e.preventDefault();manAdd();return}if(e.key==='Enter'&&man&&e.target.id==='mName'){e.preventDefault();var nb=document.getElementById('mNameOk');if(nb)nb.click();return}if(e.key==='Escape'){closeZoom();closeSheets()}if(document.getElementById('zoom')){if(e.key==='ArrowLeft')step(1);if(e.key==='ArrowRight')step(-1)}});
 document.addEventListener('input',function(e){var t=e.target;
  if(t.dataset.f==='cat'&&KNOWN[t.dataset.id]&&fb&&D.fromDb){var cp=find(t.dataset.id),cv=t.value;if(!catName(cv))return;cp.cat=cv;KNOWN[cp.id].cat=cv;fb.fs.setDoc(fb.fs.doc(db,'products',cp.id),{cat:cv},{merge:true}).then(function(){toast('✅ '+cp.code+' ← قسم '+catName(cv));if(!editing())render()},function(er){console.error(er);toast(permMsg(er))});t.blur();return}
@@ -1549,7 +1556,7 @@ Promise.all([import(G+'firebase-app.js'),import(G+'firebase-firestore.js'),impor
  var fa=m[0].initializeApp(CFG);fbApp=fa;try{db=m[1].initializeFirestore(fa,{localCache:m[1].persistentLocalCache({tabManager:m[1].persistentMultipleTabManager()})})}catch(e){console.warn(e);db=m[1].getFirestore(fa)}auth=m[2].getAuth(fa);
  subProducts();fixCart();watchSite();
  if(storeMode)watchPrep();
- m[2].onAuthStateChanged(auth,function(u){user=u;stopBranch();if(unsubPw&&!(u&&role()==='owner')){unsubPw();unsubPw=null;PWS={}}if(u&&isAdminUrl&&role()==='branch'){watchBranch()}else if(u&&isAdminUrl&&role()==='owner'){watchPw();watchOrders();watchPrepAll();watchImgs()}else{if(unsubImgs){unsubImgs();unsubImgs=null}if(unsubOrders){unsubOrders();unsubOrders=null}orders=[];seenNew=null}render()});
+ m[2].onAuthStateChanged(auth,function(u){try{user=u;stopBranch();if(unsubPw&&!(u&&role()==='owner')){unsubPw();unsubPw=null;PWS={}}if(u&&isAdminUrl&&role()==='branch'){watchBranch()}else if(u&&isAdminUrl&&role()==='owner'){watchPw();watchOrders();watchPrepAll();watchImgs()}else{if(unsubImgs){unsubImgs();unsubImgs=null}if(unsubOrders){unsubOrders();unsubOrders=null}orders=[];seenNew=null}render()}catch(x){wfDiag('بعد الدخول',x)}});
  render();
 }).catch(function(e){console.error(e);dbErr='load';render()});
 })();
