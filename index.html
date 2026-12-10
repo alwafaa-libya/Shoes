@@ -367,7 +367,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function money(n){return Number(n||0).toLocaleString('en-US')}
 function find(id){for(var i=0;i<D.products.length;i++)if(D.products[i].id===id)return D.products[i];return KNOWN[id]||null}
 function cartons(n){return n===1?'كرتونة واحدة':n===2?'كرتونتان':(n>=3&&n<=10?n+' كراتين':n+' كرتونة')}
-var LOCS=[['','بنغازي الرئيسي'],['tr','طرابلس'],['bn','بنغازي/رجالي'],['ms','مصراتة'],['aj','اجدابيا'],['by','البيضاء'],['tb','طبرق'],['mr','بنغازي/بلاستيك']],BRK=LOCS.slice(1).map(function(x){return x[0]});
+var LOCS=[['','بنغازي الرئيسي'],['tr','طرابلس'],['bn','بنغازي/رجالي'],['ms','مصراتة'],['aj','اجدابيا'],['by','البيضاء'],['tb','طبرق'],['mr','بنغازي/بلاستيك']],BRK=LOCS.slice(1).map(function(x){return x[0]}),ALOCS=LOCS.filter(function(x){return x[0]!=='bn'&&x[0]!=='mr'}),ADK=BRK.filter(function(k){return k!=='bn'&&k!=='mr'});
 function locName(k){for(var i=0;i<LOCS.length;i++)if(LOCS[i][0]===(k||''))return LOCS[i][1];return ''}
 function brUrlKey(){var m=/^#branch-([a-z]{2})/i.exec(location.hash);return m&&BRK.indexOf(m[1].toLowerCase())>=0?m[1].toLowerCase():''}
 function brKeyOf(n){var x=String(n||'').replace(/[أإآ]/g,'ا').trim();if(x.indexOf('الرئيسي')>=0)return '';if(x==='المعرض'||x==='قسم رجالي'||/بلاستي?ك/.test(x))return 'mr';if(x.indexOf('بنغازي')>=0)return 'bn';for(var i=1;i<LOCS.length;i++)if(x===LOCS[i][1])return LOCS[i][0];return ''}
@@ -809,7 +809,7 @@ function ctrChips(){var A=D.products.filter(function(p){return mAv(p)>0&&!(p.pen
  return ctrPick('m',[['','كل الحاويات',A.length]].concat(K.map(function(k){return [k,k,M[k]]})).concat(none?[['-','بدون تصنيف',none]]:[]),cur,'')}
 function viewName(){var c=admCat;if(String(c).indexOf('ctr:')===0)return 'حاوية '+c.slice(4);if(c==='noctr')return 'بدون تصنيف';if(c==='all'||c==='auto')return 'الكل';if(c==='pend')return 'الدفعة الجديدة';if(c==='hidden')return 'المخفية';if(c==='none')return 'بدون قسم';if(c==='plastic')return 'البلاستيك';return catName(c)||c}
 function xlView(){var L=D.products.filter(function(p){return inCat(p,admCat)}).slice().sort(function(a,b){return String(a.code).localeCompare(String(b.code))});if(!L.length){toast('لا توجد أصناف في هذا العرض');return}
- xlsx().then(function(X){var B=LOCS.slice(1),head=['ت','رقم الصنف','اسم الصنف','المقاسات','عبوة الكرتونة','سعر القطعة','القسم','الحاوية','مخزن بنغازي الرئيسي'].concat(B.map(function(b){return b[1]})).concat(['الإجمالي (كراتين)','الحالة','ظاهر للزبائن']);
+ xlsx().then(function(X){var B=ALOCS.slice(1),head=['ت','رقم الصنف','اسم الصنف','المقاسات','عبوة الكرتونة','سعر القطعة','القسم','الحاوية','مخزن بنغازي الرئيسي'].concat(B.map(function(b){return b[1]})).concat(['الإجمالي (كراتين)','الحالة','ظاهر للزبائن']);
   var rows=[head],tot=0;L.forEach(function(p,i){var br=B.map(function(b){return bq(p,b[0])}),all=(p.stock||0)+br.reduce(function(a,b){return a+b},0);tot+=all;
    rows.push([i+1,p.code,p.name||'',p.sizes||'',p.pack||'',p.price||0,catName(p.cat)||'',ctrsOf(p).join(' + '),p.stock||0].concat(br).concat([all,all>0?'متوفر':'نفد (كامل)',p.hidden?'لا':'نعم']))});
   rows.push([]);rows.push(['','المجموع','','','','','','','']. concat(B.map(function(){return ''})).concat([tot]));
@@ -1002,9 +1002,9 @@ function drawDist(){var el=document.getElementById('dsT');if(!el)return;var q=nr
  var n=Object.keys(DS.ed).length;var sb=document.getElementById('dsSave');if(sb){sb.disabled=!n;sb.textContent='💾 حفظ كل التعديلات'+(n?' ('+n+' صنف)':'')}
  var cs='padding:4px;border-bottom:1px solid #ddd;text-align:center',inp='width:54px;font:inherit;font-size:1rem;padding:6px 2px;text-align:center;border-radius:8px;border:1px solid #bbb';
  el.innerHTML='<p class="note sm" style="margin:8px 0">'+(DS.mode==='dist'?'🚚 وضع التوزيع: اكتب رصيد الفرع الجديد، فيُخصم الفرق من «الرئيسي» تلقائياً. ويمكنك تعديل «الرئيسي» مباشرة.':'✏️ وضع التصحيح: اكتب الكمية الموجودة فعلاً في أي مخزن، ولا يتغيّر غيره.')+' الأرقام بالكراتين. الخانة الصفراء = معدّلة ولم تُحفظ.</p>'+
- (A.length?'<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:collapse;min-width:100%;font-size:.95rem"><thead><tr><th style="'+cs+';position:sticky;right:0;background:var(--soft)">الصنف</th>'+LOCS.map(function(x){return '<th style="'+cs+';font-size:.8rem">'+esc(x[1])+'</th>'}).join('')+'</tr></thead><tbody>'+
+ (A.length?'<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="border-collapse:collapse;min-width:100%;font-size:.95rem"><thead><tr><th style="'+cs+';position:sticky;right:0;background:var(--soft)">الصنف</th>'+ALOCS.map(function(x){return '<th style="'+cs+';font-size:.8rem">'+esc(x[1])+'</th>'}).join('')+'</tr></thead><tbody>'+
  A.map(function(p){var c=dsCur(p),e=DS.ed[p.id];var cell=function(k,v,o){return '<td style="'+cs+'"><input type="number" min="0" inputmode="numeric" data-dsid="'+p.id+'" data-dsk="'+k+'" value="'+v+'" style="'+inp+(v!==o?';background:#fff3a6;font-weight:700':'')+'"></td>'};
-  return '<tr><td style="'+cs+';position:sticky;right:0;background:var(--surface);font-weight:800;white-space:nowrap">'+esc(p.code)+'</td>'+cell('_',c.st,bq(p,''))+BRK.map(function(k){return cell(k,c.bs[k],bq(p,k))}).join('')+'</tr>'}).join('')+'</tbody></table></div>':'<p class="empty">لا توجد أصناف'+(q?' بهذا الرقم':'')+(DS.ctr?' في الحاوية '+esc(DS.ctr):'')+'.</p>')}
+  return '<tr><td style="'+cs+';position:sticky;right:0;background:var(--surface);font-weight:800;white-space:nowrap">'+esc(p.code)+'</td>'+cell('_',c.st,bq(p,''))+ADK.map(function(k){return cell(k,c.bs[k],bq(p,k))}).join('')+'</tr>'}).join('')+'</tbody></table></div>':'<p class="empty">لا توجد أصناف'+(q?' بهذا الرقم':'')+(DS.ctr?' في الحاوية '+esc(DS.ctr):'')+'.</p>')}
 function dsInput(t){var p=find(t.dataset.dsid);if(!p)return;var k=t.dataset.dsk,v=Math.max(0,Math.round(Number(t.value)||0)),c=dsCur(p),e={st:c.st,bs:Object.assign({},c.bs)};
  if(k==='_')e.st=v;else{var d=v-e.bs[k];if(DS.mode==='dist'){if(d>e.st){v=e.bs[k]+e.st;d=e.st;toast('⚠️ لا يكفي الرئيسي. أقصى رصيد لهذا الفرع: '+v,3500)}e.st-=d}e.bs[k]=v}
  var same=e.st===bq(p,'')&&BRK.every(function(x){return e.bs[x]===bq(p,x)});if(same)delete DS.ed[p.id];else DS.ed[p.id]=e;
@@ -1192,8 +1192,8 @@ function editCard0(p){
  '<label>المقاسات<input data-f="sizes" data-id="'+p.id+'" value="'+esc(p.sizes)+'"></label>'+
   '<label>🏷️ تصنيف الحاوية<input data-f="ctr" data-id="'+p.id+'" list="ctrDl" value="'+esc(p.ctr||'')+'"></label>'+
  '<div class="two"><label>عبوة الكرتونة<input type="number" min="1" inputmode="numeric" data-f="pack" data-id="'+p.id+'" value="'+p.pack+'"></label><label>سعر القطعة<input type="number" min="0" step="0.5" inputmode="decimal" data-f="price" data-id="'+p.id+'" value="'+p.price+'"></label></div>'+
- '<label>المتوفر في مخزن بنغازي الرئيسي (كراتين)<input type="number" min="0" inputmode="numeric" data-f="stock" data-id="'+p.id+'" value="'+p.stock+'"></label>'+
-  '<button class="bsh bsopen" data-bsopen="'+p.id+'" type="button">رصيد الفروع (كراتين) <span>🔍 تكبير للتوزيع</span></button><div class="bshint" style="font-size:.8rem;color:#7a5a00;margin:-2px 0 6px">ما تضيفه لأي فرع يُخصم من مخزن بنغازي الرئيسي تلقائياً، ثم اضغط «حفظ».</div><div class="bsg">'+LOCS.slice(1).map(function(x){return '<label>'+x[1]+'<input type="number" min="0" inputmode="numeric" data-f="b:'+x[0]+'" data-id="'+p.id+'" value="'+bq(p,x[0])+'"></label>'}).join('')+'</div><div id="bsm-'+p.id+'" style="font-weight:700;color:#0a6b2c;margin:6px 0"></div>'+
+ '<label>المتوفر في مخزن بنغازي (كراتين)<input type="number" min="0" inputmode="numeric" data-f="stock" data-id="'+p.id+'" value="'+p.stock+'"></label>'+
+  '<button class="bsh bsopen" data-bsopen="'+p.id+'" type="button">رصيد الفروع (كراتين) <span>🔍 تكبير للتوزيع</span></button><div class="bshint" style="font-size:.8rem;color:#7a5a00;margin:-2px 0 6px">ما تضيفه لأي فرع يُخصم من مخزن بنغازي الرئيسي تلقائياً، ثم اضغط «حفظ».</div><div class="bsg">'+ALOCS.slice(1).map(function(x){return '<label>'+x[1]+'<input type="number" min="0" inputmode="numeric" data-f="b:'+x[0]+'" data-id="'+p.id+'" value="'+bq(p,x[0])+'"></label>'}).join('')+'</div><div id="bsm-'+p.id+'" style="font-weight:700;color:#0a6b2c;margin:6px 0"></div>'+
  (p.images&&p.images.length?'<button class="read" data-readai="'+p.id+'" type="button"'+(aiBusy?' disabled':'')+'>📷 اقرأ البيانات من الصورة</button>':'')+
  '<button class="btn acc" data-savep="'+p.id+'" type="button"'+(p._dirty?'':' disabled')+'>حفظ</button>'+
  '<button class="del" data-delp="'+p.id+'" type="button">حذف الصنف</button></div></article>';
@@ -1401,6 +1401,10 @@ function xlSave(){var xc=document.getElementById('xlCtr'),cv=xc&&xc.value.trim()
  xlPlan.forEach(function(x){var d=x.d;if(x.ex){if(d.stock!=null)d.stock=Math.max(0,Math.round(Number(x.ex.stock)||0))+d.stock;if(!String(x.ex.ctr||'').trim())d.ctr=cv;else if(!hasCtr(x.ex,cv))d.ctrs=(x.ex.ctrs||[]).concat(cv);b.set(F.doc(db,'products',x.ex.id),d,{merge:true})}else{var nd={ctr:cv,code:d.code,name:d.name||'',cat:d.cat||(catName(admCat)?admCat:''),sizes:d.sizes||'',pack:Math.max(1,d.pack||18),price:d.price||0,stock:Math.max(0,d.stock||0),images:[],order:++ord,pend:true};b.set(F.doc(db,'products','p'+Date.now().toString(36)+(n++)),nd)}});
  var g=document.getElementById('xlGo');if(g){g.disabled=true;g.textContent='جارٍ الحفظ…'}prog('جارٍ رفع '+xlPlan.length+' صنف إلى المنظومة');
  var anyNew=xlPlan.some(function(x){return !x.ex});b.commit().then(function(){progEnd(true,'انتهى رفع '+xlPlan.length+' صنف');closeSheets();if(anyNew){admCat='pend';render();scrollTo(0,0)}toast(anyNew?'تم حفظ الأصناف في «الدفعة الجديدة» ✅ أضف الصور ثم اعتمدها':'تم تحديث '+xlPlan.length+' صنف ✅',5000)},function(e){console.error(e);progEnd(false,'لم يكتمل الرفع');if(g){g.disabled=false;g.textContent='حفظ'}toast(permMsg(e),4500)})}
+var bgzDone=false;
+function bgzMerge(){if(bgzDone||!fb||!db||!D.fromDb||role()!=='owner')return;bgzDone=true;var F=fb.fs,L=D.products.filter(function(p){return bq(p,'bn')+bq(p,'mr')>0});if(!L.length)return;
+ var jobs=L.map(function(p){var ref=F.doc(db,'products',p.id);return F.runTransaction(db,function(tx){return tx.get(ref).then(function(d){if(!d.exists())return;var x=d.data(),add=bq(x,'bn')+bq(x,'mr');if(add>0)tx.update(ref,{stock:Math.max(0,Math.round(x.stock||0))+add,'bs.bn':0,'bs.mr':0})})})});
+ Promise.all(jobs).then(function(){toast('✅ تم دمج رصيد بنغازي/رجالي وبنغازي/بلاستيك في مخزن بنغازي ('+L.length+' صنف)',6000)},function(e){console.error(e);bgzDone=false})}
 function onProducts(s0){
   var s={docs:s0.docs.filter(function(d){return d.id.charAt(0)!=='_'})};s.empty=!s.docs.length;
   s.docs.forEach(function(d){var x=d.data();x.id=d.id;KNOWN[d.id]=x});
@@ -1411,6 +1415,7 @@ function onProducts(s0){
    D.fromDb=true;
   }else{D.products=D.products.filter(function(p){return p._dirty});D.fromDb=true}
   live=true;catLive=true;dbErr='';fixCart();
+  if(isAdminUrl)bgzMerge();
   if(!editing()&&!document.querySelector('.sheet'))render();
   else if(document.getElementById('cartS'))openCart();
 }
@@ -1657,7 +1662,7 @@ function bsOpen(id,focusK){var p=find(id);if(!p)return;bsClose(true);var im=p.im
  var d=document.createElement('div');d.id='bsSheet';d.dataset.id=id;
  d.innerHTML='<div class="bx"><div class="hd">'+(im?'<img src="'+im+'" alt="">':'')+'<div><b>'+esc(p.code)+'</b><small>'+esc(p.name||'')+'</small></div><button class="x" data-bsx="1" type="button" aria-label="إغلاق">✕</button></div>'+
   '<div class="mn">📦 المخزن الرئيسي: <span id="bsMain">'+p.stock+'</span> كرتونة</div><div class="mv" id="bsMv"></div>'+
-  LOCS.slice(1).map(function(x){return '<div class="rw"><span class="nm">'+x[1]+'</span><button type="button" data-bsd="'+x[0]+'" data-v="-1">−</button><input type="number" min="0" inputmode="numeric" data-f="b:'+x[0]+'" data-id="'+id+'" value="'+bq(p,x[0])+'"><button type="button" data-bsd="'+x[0]+'" data-v="1">+</button></div>'}).join('')+
+  ALOCS.slice(1).map(function(x){return '<div class="rw"><span class="nm">'+x[1]+'</span><button type="button" data-bsd="'+x[0]+'" data-v="-1">−</button><input type="number" min="0" inputmode="numeric" data-f="b:'+x[0]+'" data-id="'+id+'" value="'+bq(p,x[0])+'"><button type="button" data-bsd="'+x[0]+'" data-v="1">+</button></div>'}).join('')+
   '<button class="btn acc sv" data-bssave="1" type="button">حفظ التوزيع</button></div>';
  document.body.appendChild(d);document.body.style.overflow='hidden';bsSync();
  if(focusK){var fi=d.querySelector('input[data-f="b:'+focusK+'"]');if(fi){fi.focus();fi.select()}}}
