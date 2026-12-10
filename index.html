@@ -496,7 +496,9 @@ function catTabs(cur,attr,counts){if(counts){var pl=isPl(cur);counts.plastic=PCA
  return row((counts.pend?[['pend','📥 الدفعة الجديدة']]:[]).concat([['all','الكل']]).concat(CATS).concat([['plastic','🩴 بلاستيك']]).concat(counts.none?[['none','بدون قسم']]:[]).concat(counts.hidden?[['hidden','🚫 المخفية']]:[]),'',pl?'plastic':cur)+(pl?row([['plastic','كل البلاستيك']].concat(PCATS.map(function(c){return [c[0],c[3]]})),' sub',cur):'')}
  return '<div class="ctabs" role="tablist">'+(counts?(counts.pend?[['pend','📥 الدفعة الجديدة']]:[]).concat([['all','الكل']]).concat(ALLCATS).concat(counts.none?[['none','بدون قسم']]:[]).concat(counts.hidden?[['hidden','🚫 المخفية']]:[]):CATS).map(function(c){return '<button class="ctab'+(cur===c[0]?' on':'')+'" data-'+attr+'="'+c[0]+'" type="button" role="tab" aria-selected="'+(cur===c[0])+'">'+c[1]+(counts?' <small class="num">'+(counts[c[0]]||0)+'</small>':'')+'</button>'}).join('')+'</div>'}
 function catCounts(L){var r={all:0,none:0,hidden:0,pend:0};L.forEach(function(p){if(p.pend){r.pend++;return}r.all++;if(catName(p.cat))r[p.cat]=(r[p.cat]||0)+1;else r.none++;if(p.hidden)r.hidden++});return r}
-function inCat(p,c){if(c==='pend')return !!p.pend;if(p.pend)return false;if(c==='noctr')return !String(p.ctr||'').trim();if(String(c).indexOf('ctr:')===0)return String(p.ctr||'').trim()===c.slice(4);return c==='all'||(c==='hidden'?!!p.hidden:c==='none'?!catName(p.cat):c==='plastic'?(isPl(p.cat)&&p.cat!=='plastic'):p.cat===c)}
+function ctrsOf(p){var L=[String(p.ctr||'').trim()].concat((p.ctrs||[]).map(function(c){return String(c||'').trim()}));return L.filter(function(c,i){return c&&L.indexOf(c)===i})}
+function hasCtr(p,c){return ctrsOf(p).indexOf(c)>=0}
+function inCat(p,c){if(c==='pend')return !!p.pend;if(p.pend)return false;if(c==='noctr')return !String(p.ctr||'').trim();if(String(c).indexOf('ctr:')===0)return hasCtr(p,c.slice(4));return c==='all'||(c==='hidden'?!!p.hidden:c==='none'?!catName(p.cat):c==='plastic'?(isPl(p.cat)&&p.cat!=='plastic'):p.cat===c)}
 function shopCard(p){
  var inCart=cart[p.id]||0,out=av(p)<=0;
  var img=p.images&&p.images.length?'<img src="'+p.images[0]+'" alt="'+esc(p.code)+'" loading="lazy">'+((p.n||p.images.length)>1?'<span class="cnt">'+(p.n||p.images.length)+' صور</span>':''):'<span class="noimg">بدون صورة</span>';
@@ -793,18 +795,18 @@ function openManual(){if(!man)manNew();var B=manBr(),isB=role()==='branch';if(is
  sheet('manS',isB?'إدخال بضاعة واصلة':'فاتورة يدوية',h);manDraw();if(man.imp){document.querySelector('.mmore').open=true;manDrawImp()}
  setTimeout(function(){var f=document.getElementById('mQ');if(f)f.focus()},60);
 }
-function ctrChips(){var A=D.products.filter(function(p){return mAv(p)>0&&!(p.pend&&role()==='branch')}),M={},none=0;A.forEach(function(p){var c=String(p.ctr||'').trim();if(c)M[c]=(M[c]||0)+1;else none++});var K=Object.keys(M).sort(function(a,b){return a.localeCompare(b,'ar')});if(!K.length)return '';var cur=man.ctr||'';
+function ctrChips(){var A=D.products.filter(function(p){return mAv(p)>0&&!(p.pend&&role()==='branch')}),M={},none=0;A.forEach(function(p){var cs=ctrsOf(p);cs.forEach(function(c){M[c]=(M[c]||0)+1});if(!cs.length)none++});var K=Object.keys(M).sort(function(a,b){return a.localeCompare(b,'ar')});if(!K.length)return '';var cur=man.ctr||'';
  return ctrPick('m',[['','كل الحاويات',A.length]].concat(K.map(function(k){return [k,k,M[k]]})).concat(none?[['-','بدون تصنيف',none]]:[]),cur,'')}
 function viewName(){var c=admCat;if(String(c).indexOf('ctr:')===0)return 'حاوية '+c.slice(4);if(c==='noctr')return 'بدون تصنيف';if(c==='all'||c==='auto')return 'الكل';if(c==='pend')return 'الدفعة الجديدة';if(c==='hidden')return 'المخفية';if(c==='none')return 'بدون قسم';if(c==='plastic')return 'البلاستيك';return catName(c)||c}
 function xlView(){var L=D.products.filter(function(p){return inCat(p,admCat)}).slice().sort(function(a,b){return String(a.code).localeCompare(String(b.code))});if(!L.length){toast('لا توجد أصناف في هذا العرض');return}
  xlsx().then(function(X){var B=LOCS.slice(1),head=['ت','رقم الصنف','اسم الصنف','المقاسات','عبوة الكرتونة','سعر القطعة','القسم','الحاوية','مخزن بنغازي الرئيسي'].concat(B.map(function(b){return b[1]})).concat(['الإجمالي (كراتين)','الحالة','ظاهر للزبائن']);
   var rows=[head],tot=0;L.forEach(function(p,i){var br=B.map(function(b){return bq(p,b[0])}),all=(p.stock||0)+br.reduce(function(a,b){return a+b},0);tot+=all;
-   rows.push([i+1,p.code,p.name||'',p.sizes||'',p.pack||'',p.price||0,catName(p.cat)||'',p.ctr||'',p.stock||0].concat(br).concat([all,all>0?'متوفر':'نفد (كامل)',p.hidden?'لا':'نعم']))});
+   rows.push([i+1,p.code,p.name||'',p.sizes||'',p.pack||'',p.price||0,catName(p.cat)||'',ctrsOf(p).join(' + '),p.stock||0].concat(br).concat([all,all>0?'متوفر':'نفد (كامل)',p.hidden?'لا':'نعم']))});
   rows.push([]);rows.push(['','المجموع','','','','','','','']. concat(B.map(function(){return ''})).concat([tot]));
   var ws=X.utils.aoa_to_sheet(rows);ws['!cols']=head.map(function(h,i){return {wch:i===1?16:i===2?20:10}});ws['!views']=[{RTL:true}];
   var wb=X.utils.book_new();wb.Workbook={Views:[{RTL:true}]};X.utils.book_append_sheet(wb,ws,'الأصناف');X.writeFile(wb,'أصناف-'+viewName().replace(/[\\/:*?"<>|]/g,'-')+'-'+today().replace(/\//g,'-')+'.xlsx');
   toast('📥 تم تنزيل شيت '+L.length+' صنف — '+viewName(),4000)},function(){toast('تعذّر تحميل أداة الإكسل. تأكد من الإنترنت.')})}
-function ctrTabs(){var M={},none=0,L=D.products.filter(function(p){return !p.pend});L.forEach(function(p){var c=String(p.ctr||'').trim();if(c)M[c]=(M[c]||0)+1;else none++});((SITE&&SITE.ctrs)||[]).forEach(function(c){c=String(c||'').trim();if(c&&!M[c])M[c]=0});var K=Object.keys(M).sort(function(a,b){return a.localeCompare(b,'ar')});if(!K.length&&!none)return '';
+function ctrTabs(){var M={},none=0,L=D.products.filter(function(p){return !p.pend});L.forEach(function(p){var cs=ctrsOf(p);cs.forEach(function(c){M[c]=(M[c]||0)+1});if(!cs.length)none++});((SITE&&SITE.ctrs)||[]).forEach(function(c){c=String(c||'').trim();if(c&&!M[c])M[c]=0});var K=Object.keys(M).sort(function(a,b){return a.localeCompare(b,'ar')});if(!K.length&&!none)return '';
  return ctrPick('a',K.map(function(k){return ['ctr:'+k,k,M[k]]}).concat(none?[['noctr','⚠️ بدون تصنيف',none]]:[]),admCat,'— اختر حاوية —')}
 function ctrPick(id,items,cur,ph){var sel=items.filter(function(x){return x[0]===cur})[0];
  return '<div class="cpk" data-cpk="'+id+'"><span class="cpkh">🏷️ التصنيف (الحاوية)</span><button class="cpkb" data-cpkt="'+id+'" type="button">'+(sel?'<b class="cpkn" dir="ltr">'+esc(sel[1])+'</b><span class="cnt">'+sel[2]+' صنف</span>':'<span class="cpkph">'+esc(ph||'اختر')+'</span>')+'<i>▾</i></button><div class="cpkl" hidden>'+
@@ -836,7 +838,7 @@ function sentMap(K){var M={};if(!K)return M;(role()==='branch'?brOrders:orders).
 function sentTag(p,K,S){if(!K)return '';var x=S[p.id],b=bq(p,K);if(!x&&!b)return '';return '<small class="msent">⚠️ '+(x?'سبق نقله لفرع '+esc(locName(K))+': '+cartons(x.q)+(x.n>1?' ('+x.n+' مرات)':'')+(x.last?' — آخر مرة '+esc(x.last):''):'موجود في فرع '+esc(locName(K)))+(b?' · رصيد الفرع الآن: '+cartons(b):'')+'</small>'}
 function wasCls(p,K,S){return K&&(S[p.id]||bq(p,K)>0)?' was':''}
 var xlCtr='';
-function ctrList(){var M={};((SITE&&SITE.ctrs)||[]).forEach(function(c){c=String(c||'').trim();if(c)M[c]=M[c]||0});D.products.forEach(function(p){var c=String(p.ctr||'').trim();if(c)M[c]=(M[c]||0)+1});return Object.keys(M).sort(function(a,b){return a.localeCompare(b,'ar')})}
+function ctrList(){var M={};((SITE&&SITE.ctrs)||[]).forEach(function(c){c=String(c||'').trim();if(c)M[c]=M[c]||0});D.products.forEach(function(p){ctrsOf(p).forEach(function(c){M[c]=(M[c]||0)+1})});return Object.keys(M).sort(function(a,b){return a.localeCompare(b,'ar')})}
 function ctrDl(){return '<datalist id="ctrDl">'+ctrList().map(function(c){return '<option value="'+esc(c)+'">'}).join('')+'</datalist>'}
 function ctrAsk(){sheet('ctrS','تصنيف الحاوية','<div class="shd"><h2>🏷️ تصنيف الحاوية</h2><button class="x" data-close="1" type="button" aria-label="إغلاق">✕</button></div><p class="note">قبل استيراد ملف الإكسل: اكتب تصنيف هذه الحاوية (مثل رقمها أو اسمها). كل أصناف الملف الجديدة تأخذ هذا التصنيف، وتستطيع اختياره في الفاتورة اليدوية.</p>'+
  '<label class="f">تصنيف الحاوية *<input id="ctrIn" list="ctrDl" value="'+esc(xlCtr)+'" placeholder="مثال: TAHER636" autocomplete="off"></label>'+ctrDl()+
@@ -860,7 +862,7 @@ function ctrOld(btn){var inp=document.getElementById('ctrOldIn'),v=inp&&inp.valu
  var L=D.products.filter(function(p){return !String(p.ctr||'').trim()&&!p.pend});if(!L.length){toast('لا توجد أصناف بدون تصنيف');return}
  btn.disabled=true;var F=fb.fs,jobs=[];for(var i=0;i<L.length;i+=400){var b=F.writeBatch(db);L.slice(i,i+400).forEach(function(p){b.set(F.doc(db,'products',p.id),{ctr:v},{merge:true});p.ctr=v});jobs.push(b.commit())}
  Promise.all(jobs).then(function(){render();toast('🏷️ تم تصنيف '+L.length+' صنف: '+v,4000)},function(e){console.error(e);btn.disabled=false;toast(permMsg(e),4500)})}
-function manSug(q){var A=D.products.filter(function(p){return mAv(p)>0&&!(p.pend&&role()==='branch')&&(!man||!man.ctr||(man.ctr==='-'?!String(p.ctr||'').trim():String(p.ctr||'').trim()===man.ctr))});
+function manSug(q){var A=D.products.filter(function(p){return mAv(p)>0&&!(p.pend&&role()==='branch')&&(!man||!man.ctr||(man.ctr==='-'?!String(p.ctr||'').trim():hasCtr(p,man.ctr)))});
  var sc=function(p){var c=nrm(p.code),n=nrm(p.name);return c.indexOf(q)===0?0:c.indexOf(q)>=0?1:n.indexOf(q)===0?2:n.indexOf(q)>=0?3:9};
  return A.map(function(p){return [sc(p),p]}).filter(function(x){return x[0]<9}).sort(function(a,b){return a[0]-b[0]||String(a[1].code).localeCompare(String(b[1].code))}).map(function(x){return x[1]})}
 function manDrawRes(){var el=document.getElementById('mRes');if(!el)return;var q=nrm(man.q),K=manKey(),SM=sentMap(K);
@@ -986,7 +988,7 @@ function openDist(){var C=ctrList();if(!DS.ctr&&C.length)DS.ctr=C[C.length-1];
  '<label style="display:block;font-weight:800;margin:10px 0 4px">3️⃣ اكتب رقم الصنف<input id="dsQ" type="search" autocomplete="off" placeholder="🔍 مثال: 7196" value="'+esc(DS.q)+'" style="display:block;width:100%;font:inherit;padding:10px;border-radius:10px;margin-top:4px"></label>'+
  '<div id="dsT"></div><div style="position:sticky;bottom:0;background:var(--surface);padding:8px 0;display:flex;gap:8px"><button type="button" class="btn acc" id="dsSave" style="flex:1">💾 حفظ كل التعديلات</button><button type="button" class="btn ghost" id="dsUndo">تراجع</button></div>');drawDist()}
 function drawDist(){var el=document.getElementById('dsT');if(!el)return;var q=nrm(DS.q);
- var A=sortP(D.products.filter(function(p){return !p.pend&&p.code!=='صنف جديد'&&(!DS.ctr||String(p.ctr||'').trim()===DS.ctr)&&(!q||nrm(p.code).indexOf(q)>=0||nrm(p.name).indexOf(q)>=0)})).slice(0,250);
+ var A=sortP(D.products.filter(function(p){return !p.pend&&p.code!=='صنف جديد'&&(!DS.ctr||hasCtr(p,DS.ctr))&&(!q||nrm(p.code).indexOf(q)>=0||nrm(p.name).indexOf(q)>=0)})).slice(0,250);
  var n=Object.keys(DS.ed).length;var sb=document.getElementById('dsSave');if(sb){sb.disabled=!n;sb.textContent='💾 حفظ كل التعديلات'+(n?' ('+n+' صنف)':'')}
  var cs='padding:4px;border-bottom:1px solid #ddd;text-align:center',inp='width:54px;font:inherit;font-size:1rem;padding:6px 2px;text-align:center;border-radius:8px;border:1px solid #bbb';
  el.innerHTML='<p class="note sm" style="margin:8px 0">'+(DS.mode==='dist'?'🚚 وضع التوزيع: اكتب رصيد الفرع الجديد، فيُخصم الفرق من «الرئيسي» تلقائياً. ويمكنك تعديل «الرئيسي» مباشرة.':'✏️ وضع التصحيح: اكتب الكمية الموجودة فعلاً في أي مخزن، ولا يتغيّر غيره.')+' الأرقام بالكراتين. الخانة الصفراء = معدّلة ولم تُحفظ.</p>'+
@@ -1160,7 +1162,7 @@ var OPEN={};
 function editCard(p){
  var ck0=chk[p.id],must=p._dirty||(ck0&&ck0.s!=='ok')||(p.code==='صنف جديد'&&p.images&&p.images.length);
  if(!OPEN[p.id]&&!must){var im0=(p.images||[])[0];
-  return '<article data-q="'+esc(stNorm(p.code+' '+(p.name||'')+' '+(p.ctr||'')))+'" class="card mini'+(p.hidden?' hiddencard':'')+'"><button class="minib" data-open="'+p.id+'" type="button">'+(im0?'<img src="'+im0+'" alt="">':'<span class="noimg">📷<br>بدون صورة</span>')+'<b class="num" dir="ltr">'+esc(p.code)+'</b>'+(p.hidden||!catName(p.cat)?'<span class="mtags">'+(p.hidden?'<i>🚫 مخفي</i>':'')+(!catName(p.cat)?'<i>📂 بدون قسم</i>':'')+'</span>':'')+'<small>اضغط لعرض التفاصيل ▼</small></button></article>'}
+  return '<article data-q="'+esc(stNorm(p.code+' '+(p.name||'')+' '+ctrsOf(p).join(' ')))+'" class="card mini'+(p.hidden?' hiddencard':'')+'"><button class="minib" data-open="'+p.id+'" type="button">'+(im0?'<img src="'+im0+'" alt="">':'<span class="noimg">📷<br>بدون صورة</span>')+'<b class="num" dir="ltr">'+esc(p.code)+'</b>'+(p.hidden||!catName(p.cat)?'<span class="mtags">'+(p.hidden?'<i>🚫 مخفي</i>':'')+(!catName(p.cat)?'<i>📂 بدون قسم</i>':'')+'</span>':'')+'<small>اضغط لعرض التفاصيل ▼</small></button></article>'}
  return editCard0(p).replace('<div class="ed">','<div class="ed">'+(must?'':'<button class="minic" data-open="'+p.id+'" type="button">▲ إخفاء التفاصيل</button>'));
 }
 function editCard0(p){
@@ -1169,7 +1171,7 @@ function editCard0(p){
  if(ck)bd=ck.s==='ok'?'<div class="chk ok">✅ الصورة مطابقة لرقم الصنف</div>':
   ck.s==='bad'?'<div class="chk bad">⚠️ غير مطابق: المكتوب على الصورة <bdi dir="ltr" class="rc">'+esc(ck.r)+'</bdi><button class="btn ghost" data-usecode="'+p.id+'" type="button">اجعله رقم الصنف</button></div>':
   '<div class="chk none">❔ لم يُقرأ رقم واضح على الصورة — راجعها بعينك</div>';
- return '<article data-q="'+esc(stNorm(p.code+' '+(p.name||'')+' '+(p.ctr||'')))+'" class="card'+(p.hidden?' hiddencard':'')+(p._dirty?' dirty':'')+(ck&&ck.s!=='ok'?' warncard':'')+'">'+bd+'<div class="ed"><div class="thumbs">'+th+'<label class="upl" title="إضافة صور" for="cardIn" data-pick="'+p.id+'">+</label></div>'+
+ return '<article data-q="'+esc(stNorm(p.code+' '+(p.name||'')+' '+ctrsOf(p).join(' ')))+'" class="card'+(p.hidden?' hiddencard':'')+(p._dirty?' dirty':'')+(ck&&ck.s!=='ok'?' warncard':'')+'">'+bd+'<div class="ed"><div class="thumbs">'+th+'<label class="upl" title="إضافة صور" for="cardIn" data-pick="'+p.id+'">+</label></div>'+
  '<button class="hidebtn'+(p.hidden?' off':'')+'" data-hide="'+p.id+'" type="button">'+(p.hidden?'🚫 مخفي عن الزبائن — اضغط لإظهاره':'👁️ ظاهر للزبائن — اضغط لإخفائه')+'</button>'+
  '<label class="catl">📂 القسم<select data-f="cat" data-id="'+p.id+'"'+(catName(p.cat)?'':' class="miss"')+'><option value="">— اختر القسم —</option>'+catOpts(p.cat)+'</select></label>'+
  (p.code==='صنف جديد'&&p.images&&p.images.length?linkSel(p):'')+'<label>رقم الصنف<input data-f="code" data-id="'+p.id+'" value="'+esc(p.code)+'"></label>'+
@@ -1187,7 +1189,7 @@ function linkSel(p){var L=D.products.filter(function(q){return q.id!==p.id&&q.co
  return '<img class="bigprev" src="'+p.images[0]+'" alt="" data-zp="'+p.id+'" data-zi="0"><div class="zhint">👆 اضغط على الصورة لتكبيرها وقراءة الرقم</div><label class="linkl">🔗 هذه الصورة لأي صنف؟<select data-link="'+p.id+'"><option value="">— اختر الصنف من القائمة —</option>'+L.map(function(q){return '<option value="'+q.id+'">'+esc(q.code)+(q.name&&q.name!==q.code?' — '+esc(q.name):'')+(q.images&&q.images.length?' (فيه صورة)':' (بدون صورة)')+'</option>'}).join('')+'</select><span>اختر رقم الصنف وتنتقل الصورة له تلقائياً، ويُحذف هذا الصنف الفارغ.</span></label>'}
 function linkTo(oid,tid){var o=find(oid),t=find(tid);if(!o||!t)return;toast('جارٍ نقل الصورة…');
  Promise.all([getFull(o),getFull(t)]).then(function(R){t.images=(R[1]||[]).concat(R[0]||[]);t._full=true;t._dirty=true;return saveOne(t)}).then(function(){var F=fb.fs;return F.deleteDoc(F.doc(db,'products',oid)).then(function(){F.deleteDoc(F.doc(db,'imgs',oid)).catch(function(){});delete FULL[oid];D.products=D.products.filter(function(x){return x.id!==oid});render();toast('تم ربط الصورة بالصنف '+t.code+' ✅',4500)})},function(e){console.error(e);render();toast(e&&e.big?'الصور كبيرة جداً لهذا الصنف':permMsg(e),6000)})}
-function clean(p){return {newAt:p.newAt||0,pend:!!p.pend,code:p.code,name:p.name||'',cat:catName(p.cat)?p.cat:'',hidden:!!p.hidden,sizes:p.sizes,pack:Math.max(1,Math.round(p.pack)||1),price:Number(p.price)||0,ctr:String(p.ctr||'').trim(),stock:Math.max(0,Math.round(p.stock)||0),bs:BRK.reduce(function(o,k){var v=bq(p,k);if(v)o[k]=v;return o},{}),images:p.images||[],order:p.order||0}}
+function clean(p){return {newAt:p.newAt||0,pend:!!p.pend,code:p.code,name:p.name||'',cat:catName(p.cat)?p.cat:'',hidden:!!p.hidden,sizes:p.sizes,pack:Math.max(1,Math.round(p.pack)||1),price:Number(p.price)||0,ctr:String(p.ctr||'').trim(),ctrs:(p.ctrs||[]).filter(function(c){return String(c||'').trim()}),stock:Math.max(0,Math.round(p.stock)||0),bs:BRK.reduce(function(o,k){var v=bq(p,k);if(v)o[k]=v;return o},{}),images:p.images||[],order:p.order||0}}
 /* ---------- fast images: small thumbnail in the product, full photos in imgs/{id} ---------- */
 var FULL={},THC={},unsubImgs=null;
 function thumb(src){if(THC[src])return Promise.resolve(THC[src]);return new Promise(function(res){var im=new Image();im.onload=function(){var M=340,s=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var t=c.toDataURL('image/jpeg',0.72);THC[src]=t;res(t)};im.onerror=function(){res(src)};im.src=src})}
@@ -1301,11 +1303,11 @@ function codeMatch(a,b){a=ckey(a);b=ckey(b);return !!a&&!!b&&(a===b||(a.length>=
 function checkAll(full){var L=D.products.filter(function(p){return p.images&&p.images.length});if(!L.length){toast('لا توجد أصناف فيها صور');return}
  if(full)chk={};else L=L.filter(function(p){var c=chk[p.id];return !(c&&c.s==='ok'&&c.g===chkSig(p))});
  if(!L.length){toast('لا يوجد جديد للفحص — كل الصور المفحوصة سابقاً مطابقة ✅',5000);return}
- chkOnly=false;chkBusy=L.length;wake(true);render();var chain=Promise.resolve();
- L.forEach(function(p){chain=chain.then(function(){return getFull(p).then(function(G2){return aiRead(G2[0])}).then(function(r){var rc=r&&r.code;
+ chkOnly=false;chkBusy=L.length;wake(true);render();var chain=Promise.resolve(),stop=false,fails=0,lastE=null;
+ L.forEach(function(p){chain=chain.then(function(){if(stop){chkBusy--;return}return tmo(getFull(p).then(function(G2){return aiRead(G2[0])}),60000,'timeout').then(function(r){fails=0;var rc=r&&r.code;
    chk[p.id]=!rc?{s:'none'}:(codeMatch(rc,p.code)||codeMatch(rc,p.name))?{s:'ok',r:rc,g:chkSig(p)}:{s:'bad',r:rc}},
-  function(e){console.error(e);chk[p.id]={s:'none'}}).then(function(){chkStore();chkBusy--;render()})})});
- chain.then(function(){chkBusy=0;wake(false);var c=chkSum();if(c.bad+c.none)chkOnly=true;render();
+  function(e){console.error(e);lastE=e;fails++;if(fails>=3)stop=true;chk[p.id]={s:'none'}}).then(function(){chkStore();chkBusy--;render()})})});
+ chain.then(function(){chkBusy=0;wake(false);if(stop){render();toast('⛔ توقف الفحص بعد 3 محاولات فاشلة متتالية: '+aiErr(lastE)+' — النتائج السابقة محفوظة، اضغط «افحص الجديد فقط» لاحقاً ليكمل من حيث توقف.',12000);return}var c=chkSum();if(c.bad+c.none)chkOnly=true;render();
   toast(c.bad+c.none?'انتهى الفحص: '+c.bad+' غير مطابق و'+c.none+' لم يُقرأ. أعرضها لك الآن.':'انتهى الفحص: كل الصور مطابقة ✅',7000);
   var w=document.querySelector('.warncard');if(w)w.scrollIntoView({block:'center'})})}
 function saveOne(p){delete p._bs0;delete p._st0;return writeP(p).then(function(){p._dirty=false})}
@@ -1378,12 +1380,12 @@ function xlRead(file){
   var nNew=plan.filter(function(x){return !x.ex}).length;
   sheet('xlS','استيراد من إكسل','<div class="shd"><h2>مراجعة الاستيراد</h2><button class="x" data-close="1" type="button" aria-label="إغلاق">✕</button></div><p class="note">'+plan.length+' صنف: <b>'+nNew+' جديد</b> و<b>'+(plan.length-nNew)+' تحديث</b>'+(bad?' — تم تجاهل '+bad+' سطر بدون رقم صنف':'')+(badCat?' — ⚠️ '+badCat+' صنف القسم المكتوب له غير مفهوم (اكتب: رجالي، نسائي، أولاد، بنات — أو: بلاستيك رجالي، بلاستيك نسائي، بلاستيك أولاد، بلاستيك بنات)':'')+'</p>'+
    '<div class="tblw"><table class="itab"><thead><tr><th>رقم الصنف</th><th>الاسم</th><th class="c">المقاسات</th><th class="c">العبوة</th><th class="c">السعر</th><th class="c">الكمية</th><th class="c">القسم</th><th class="c">الحالة</th></tr></thead><tbody>'+
-   plan.map(function(x){var d=x.d;return '<tr><td class="num"><b>'+esc(d.code)+'</b></td><td>'+esc(d.name||'')+'</td><td class="c num">'+esc(d.sizes||'')+'</td><td class="c num">'+(d.pack!=null?d.pack:'')+'</td><td class="c num">'+(d.price!=null?d.price:'')+'</td><td class="c num">'+(d.stock!=null?d.stock:'')+'</td><td class="c">'+(d.cat?catName(d.cat):(x.ex?'':'<b style="color:var(--warn)">بدون</b>'))+'</td><td class="c">'+(x.ex?'تحديث':'<b style="color:var(--ok)">جديد</b>')+'</td></tr>'}).join('')+'</tbody></table></div>'+
-   '<label class="f">🏷️ تصنيف الحاوية * <small>(يُعطى للأصناف الجديدة في هذا الملف)</small><input id="xlCtr" list="ctrDl" value="'+esc(xlCtr)+'" autocomplete="off"></label>'+ctrDl()+'<p class="err" id="xlErr" hidden>اكتب تصنيف الحاوية قبل الحفظ.</p>'+
+   plan.map(function(x){var d=x.d;return '<tr><td class="num"><b>'+esc(d.code)+'</b></td><td>'+esc(d.name||'')+'</td><td class="c num">'+esc(d.sizes||'')+'</td><td class="c num">'+(d.pack!=null?d.pack:'')+'</td><td class="c num">'+(d.price!=null?d.price:'')+'</td><td class="c num">'+(d.stock!=null?(x.ex?'+'+d.stock+' <small>(تصبح '+(Math.max(0,Math.round(Number(x.ex.stock)||0))+d.stock)+')</small>':d.stock):'')+'</td><td class="c">'+(d.cat?catName(d.cat):(x.ex?'':'<b style="color:var(--warn)">بدون</b>'))+'</td><td class="c">'+(x.ex?'تحديث':'<b style="color:var(--ok)">جديد</b>')+'</td></tr>'}).join('')+'</tbody></table></div>'+
+   '<label class="f">🏷️ تصنيف الحاوية * <small>(يُعطى للأصناف الجديدة، والأصناف الموجودة سابقاً تُضاف كميتها على الموجود وتدخل في هذا التصنيف أيضاً مع تصنيفها القديم)</small><input id="xlCtr" list="ctrDl" value="'+esc(xlCtr)+'" autocomplete="off"></label>'+ctrDl()+'<p class="err" id="xlErr" hidden>اكتب تصنيف الحاوية قبل الحفظ.</p>'+
     '<div class="acts"><button class="btn acc lg" id="xlGo" type="button">حفظ '+plan.length+' صنف</button><button class="btn ghost" data-close="1" type="button">إلغاء</button></div>');
  }).catch(function(e){progEnd(false,'تعذّرت قراءة الملف');toast(xlErr(e),7000)})}
 function xlSave(){var xc=document.getElementById('xlCtr'),cv=xc&&xc.value.trim();if(!cv){var xe=document.getElementById('xlErr');if(xe)xe.hidden=false;if(xc)xc.focus();return}xlCtr=cv;var F=fb.fs,b=F.writeBatch(db),ord=D.products.reduce(function(m,p){return Math.max(m,p.order||0)},0),n=0;
- xlPlan.forEach(function(x){var d=x.d;if(x.ex){if(!String(x.ex.ctr||'').trim())d.ctr=cv;b.set(F.doc(db,'products',x.ex.id),d,{merge:true})}else{var nd={ctr:cv,code:d.code,name:d.name||'',cat:d.cat||(catName(admCat)?admCat:''),sizes:d.sizes||'',pack:Math.max(1,d.pack||18),price:d.price||0,stock:Math.max(0,d.stock||0),images:[],order:++ord,pend:true};b.set(F.doc(db,'products','p'+Date.now().toString(36)+(n++)),nd)}});
+ xlPlan.forEach(function(x){var d=x.d;if(x.ex){if(d.stock!=null)d.stock=Math.max(0,Math.round(Number(x.ex.stock)||0))+d.stock;if(!String(x.ex.ctr||'').trim())d.ctr=cv;else if(!hasCtr(x.ex,cv))d.ctrs=(x.ex.ctrs||[]).concat(cv);b.set(F.doc(db,'products',x.ex.id),d,{merge:true})}else{var nd={ctr:cv,code:d.code,name:d.name||'',cat:d.cat||(catName(admCat)?admCat:''),sizes:d.sizes||'',pack:Math.max(1,d.pack||18),price:d.price||0,stock:Math.max(0,d.stock||0),images:[],order:++ord,pend:true};b.set(F.doc(db,'products','p'+Date.now().toString(36)+(n++)),nd)}});
  var g=document.getElementById('xlGo');if(g){g.disabled=true;g.textContent='جارٍ الحفظ…'}prog('جارٍ رفع '+xlPlan.length+' صنف إلى المنظومة');
  var anyNew=xlPlan.some(function(x){return !x.ex});b.commit().then(function(){progEnd(true,'انتهى رفع '+xlPlan.length+' صنف');closeSheets();if(anyNew){admCat='pend';render();scrollTo(0,0)}toast(anyNew?'تم حفظ الأصناف في «الدفعة الجديدة» ✅ أضف الصور ثم اعتمدها':'تم تحديث '+xlPlan.length+' صنف ✅',5000)},function(e){console.error(e);progEnd(false,'لم يكتمل الرفع');if(g){g.disabled=false;g.textContent='حفظ'}toast(permMsg(e),4500)})}
 function onProducts(s0){
@@ -1416,10 +1418,10 @@ function ctrAdd(btn,fid){var inp=document.getElementById(fid||'bulkCtrIn'),v=inp
  F.setDoc(F.doc(db,'products','_site'),{ctrs:L},{merge:true}).then(function(){SITE.ctrs=L;render();toast('🏷️ أُضيف التصنيف «'+v+'» — تجده الآن في القوائم',4000)},function(e){console.error(e);btn.disabled=false;toast(permMsg(e),4500)})}
 function ctrRen(btn){var old=String(admCat).slice(4),inp=document.getElementById('ctrRenIn'),v=inp&&inp.value.trim();
  if(!v){toast('اكتب الاسم الجديد للتصنيف');if(inp)inp.focus();return}if(v===old){toast('الاسم الجديد مثل القديم');return}
- var L=D.products.filter(function(p){return String(p.ctr||'').trim()===old});
+ var L=D.products.filter(function(p){return hasCtr(p,old)});
  if(btn.dataset.sure!==v){btn.dataset.sure=v;btn.textContent='متأكد؟ تغيير «'+old+'» إلى «'+v+'» في '+L.length+' صنف';return}
  btn.disabled=true;btn.textContent='جارٍ الحفظ…';var F=fb.fs,jobs=[];
- for(var i=0;i<L.length;i+=400){var b=F.writeBatch(db);L.slice(i,i+400).forEach(function(p){b.set(F.doc(db,'products',p.id),{ctr:v},{merge:true});p.ctr=v});jobs.push(b.commit())}
+ for(var i=0;i<L.length;i+=400){var b=F.writeBatch(db);L.slice(i,i+400).forEach(function(p){var u={};if(String(p.ctr||'').trim()===old){u.ctr=v;p.ctr=v}if((p.ctrs||[]).indexOf(old)>=0){p.ctrs=p.ctrs.map(function(c){return c===old?v:c});u.ctrs=p.ctrs}b.set(F.doc(db,'products',p.id),u,{merge:true})});jobs.push(b.commit())}
  var C=((SITE&&SITE.ctrs)||[]).filter(function(c){return c!==old});if(C.indexOf(v)<0&&((SITE&&SITE.ctrs)||[]).indexOf(old)>=0)C.push(v);
  jobs.push(F.setDoc(F.doc(db,'products','_site'),{ctrs:C},{merge:true}));
  Promise.all(jobs).then(function(){SITE.ctrs=C;admCat='ctr:'+v;render();toast('✏️ تم تغيير التصنيف «'+old+'» إلى «'+v+'» في '+L.length+' صنف',4500)},function(e){console.error(e);btn.disabled=false;btn.textContent='تغيير اسم التصنيف';toast(permMsg(e),4500)})}
