@@ -53,6 +53,7 @@ header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:spac
 .tag{display:inline-block;background:var(--accent);color:var(--accent-ink);font-weight:700;padding:0 12px;border-radius:99px;font-size:.85rem}
 .ownerbar{display:flex;flex-wrap:wrap;gap:8px}
 .ntcmsg{color:#2b1a12;font-weight:600;background:#fff8e1;border:2px solid #e8b400;border-radius:16px;padding:16px;margin:14px 0;font-size:1.1rem;line-height:1.9;text-align:right;white-space:normal}.ntcnum{font-size:1.3em;font-weight:900;color:#a3204f}.ntcok{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:1.05rem;margin:6px 0 14px}.ntcok input{width:24px;height:24px}.ntcpg .btn{width:100%;max-width:340px;font-size:1.1rem;padding:14px}.ntcpg .btn:disabled{opacity:.45}
+.minib{touch-action:manipulation}
 .sitebox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-radius:16px;padding:12px 16px;margin:0 0 14px;border:2px solid #1e7a4f;background:#e7f5ee}.sitebox.off{border-color:#b3261e;background:#fdecea}.sitebox b{display:block;font-size:1rem}.sitebox span{font-size:.85rem;color:#444}.sitebox input{width:100%;margin-top:6px;padding:8px;border:1px solid #ccc;border-radius:8px;font:inherit}.sitebox>div{flex:1 1 240px}.sitebox .btn{white-space:nowrap}
 .closedpg{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:30px 20px}.closedpg .logo{width:96px;height:96px}.closedpg h2{margin:0;font-size:1.4rem}.closedpg p{margin:0;font-size:1.05rem;line-height:1.8;max-width:420px;white-space:pre-line}.closedpg a{display:inline-block;background:#1e7a4f;color:#fff;border-radius:12px;padding:10px 18px;text-decoration:none;font-weight:700}
 .btn{border:0;border-radius:12px;padding:9px 16px;font-weight:700;background:var(--ink);color:var(--bg)}
@@ -1167,11 +1168,14 @@ function renderStore(){var S=storeMode,L=S.l,d=(prepDoc&&prepDoc.done)||[],k=L.f
  h+='<p class="note">اضغط مربع «تم التجهيز» تحت الصنف عند تجهيزه فيظهر عليه ✓. للإلغاء اضغط مرة ثانية.</p></div>';
  app.innerHTML=h}
 function storeLink(o){var n=waOf(storeNum());return (n.length>=9?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(storeText(o))}
-var OPEN={};
+var OPEN={},DT={id:'',t:0,tm:null};
+function qaSheet(id){var p=find(id);if(!p)return;var im=(p.images||[])[0];
+ sheet('qaS','إجراء سريع','<div class="shd"><h2 dir="ltr">'+esc(p.code)+'</h2><button class="x" data-close="1" type="button" aria-label="إغلاق">✕</button></div>'+(im?'<img src="'+im+'" alt="" style="width:100%;max-height:260px;object-fit:contain;border-radius:12px;margin:6px 0 12px">':'')+
+ '<div style="display:flex;flex-direction:column;gap:10px"><button class="btn acc" data-qahide="'+id+'" type="button" style="font-size:1.1rem;padding:14px">'+(p.hidden?'👁️ إظهار الصنف للزبائن':'🚫 إخفاء الصنف عن الزبائن')+'</button><button class="btn ghost" data-qadel="'+id+'" type="button" style="font-size:1.1rem;padding:14px;color:#b3261e;border-color:#b3261e">🗑️ حذف الصنف نهائياً</button><button class="btn ghost" data-close="1" type="button" style="padding:12px">إلغاء</button></div><p class="note sm" style="margin-top:10px">الإخفاء يمكن التراجع عنه في أي وقت. الحذف نهائي ويحذف الصنف وصوره.</p>')}
 function editCard(p){
  var ck0=chk[p.id],must=p._dirty||(ck0&&ck0.s!=='ok')||(p.code==='صنف جديد'&&p.images&&p.images.length);
  if(!OPEN[p.id]&&!must){var im0=(p.images||[])[0];
-  return '<article data-q="'+esc(stNorm(p.code+' '+(p.name||'')+' '+ctrsOf(p).join(' ')))+'" class="card mini'+(p.hidden?' hiddencard':'')+'"><button class="minib" data-open="'+p.id+'" type="button">'+(im0?'<img src="'+im0+'" alt="">':'<span class="noimg">📷<br>بدون صورة</span>')+'<b class="num" dir="ltr">'+esc(p.code)+'</b>'+(p.hidden||!catName(p.cat)?'<span class="mtags">'+(p.hidden?'<i>🚫 مخفي</i>':'')+(!catName(p.cat)?'<i>📂 بدون قسم</i>':'')+'</span>':'')+'<small>اضغط لعرض التفاصيل ▼</small></button></article>'}
+  return '<article data-q="'+esc(stNorm(p.code+' '+(p.name||'')+' '+ctrsOf(p).join(' ')))+'" class="card mini'+(p.hidden?' hiddencard':'')+'"><button class="minib" data-open="'+p.id+'" type="button">'+(im0?'<img src="'+im0+'" alt="">':'<span class="noimg">📷<br>بدون صورة</span>')+'<b class="num" dir="ltr">'+esc(p.code)+'</b>'+(p.hidden||!catName(p.cat)?'<span class="mtags">'+(p.hidden?'<i>🚫 مخفي</i>':'')+(!catName(p.cat)?'<i>📂 بدون قسم</i>':'')+'</span>':'')+'<small>اضغط لعرض التفاصيل ▼ — ضغطتين: إخفاء/حذف</small></button></article>'}
  return editCard0(p).replace('<div class="ed">','<div class="ed">'+(must?'':'<button class="minic" data-open="'+p.id+'" type="button">▲ إخفاء التفاصيل</button>'));
 }
 function editCard0(p){
@@ -1512,7 +1516,9 @@ document.addEventListener('click',function(e){
  if(ds.newsx){newsMark('');render();return}
  if(ds.newscat){var nc=ds.newscat;newsMark(nc);setCat(nc);return}
  if(ds.cat){setCat(ds.cat);return}
- if(ds.open){OPEN[ds.open]=!OPEN[ds.open];render();return}
+ if(ds.open){var oid=ds.open,onw=Date.now();if(DT.id===oid&&onw-DT.t<450){clearTimeout(DT.tm);DT.id='';qaSheet(oid);return}clearTimeout(DT.tm);DT.id=oid;DT.t=onw;DT.tm=setTimeout(function(){DT.id='';OPEN[oid]=!OPEN[oid];render()},320);return}
+ if(ds.qahide){closeSheets();var hp=find(ds.qahide);if(!hp)return;hp.hidden=!hp.hidden;if(KNOWN[hp.id]&&fb&&D.fromDb){KNOWN[hp.id].hidden=hp.hidden;fb.fs.setDoc(fb.fs.doc(db,'products',hp.id),{hidden:hp.hidden},{merge:true}).then(function(){toast(hp.hidden?'🚫 '+hp.code+' مخفي عن الزبائن':'👁️ '+hp.code+' ظاهر للزبائن')},function(er){console.error(er);toast(permMsg(er))})}else hp._dirty=true;render();return}
+ if(ds.qadel){if(!ds.sure){ds.sure='1';t.textContent='⚠️ متأكد؟ اضغط مرة ثانية للحذف النهائي';t.style.background='#b3261e';t.style.color='#fff';return}var qd=ds.qadel,qp=find(qd);closeSheets();fb.fs.deleteDoc(fb.fs.doc(db,'products',qd)).then(function(){fb.fs.deleteDoc(fb.fs.doc(db,'imgs',qd)).catch(function(){});delete FULL[qd];toast('🗑️ تم حذف الصنف '+(qp?qp.code:''))},function(er){toast(permMsg(er))});return}
  if(ds.hide){var hp=find(ds.hide);if(!hp)return;hp.hidden=!hp.hidden;if(KNOWN[hp.id]&&fb&&D.fromDb){KNOWN[hp.id].hidden=hp.hidden;fb.fs.setDoc(fb.fs.doc(db,'products',hp.id),{hidden:hp.hidden},{merge:true}).then(function(){toast(hp.hidden?'🚫 '+hp.code+' مخفي عن الزبائن':'👁️ '+hp.code+' ظاهر للزبائن')},function(er){console.error(er);toast(permMsg(er))})}else hp._dirty=true;render();return}
  if(ds.admcat){admCat=ds.admcat;render();return}
  if(ds.pvcat){pvCat=ds.pvcat;render();return}
